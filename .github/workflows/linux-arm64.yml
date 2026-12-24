@@ -83,6 +83,19 @@ jobs:
           key: office-runtime-${{ runner.os }}-arm64-${{ hashFiles('scripts/office-runtime/**', 'packages/office-runtime/**', 'package-lock.json') }}
           restore-keys: |
             office-runtime-${{ runner.os }}-arm64-
+      - name: Install the fonts the Office templates need
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The Office template previews are rendered and verified during the
+          # build, so the build machine needs the CJK and metric-compatible
+          # faces the templates reference. They are the same packages the
+          # deployment baseline provides.
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fonts-noto-cjk fonts-liberation fonts-crosextra-carlito \
+            fonts-crosextra-caladea fonts-dejavu-core
+          fc-cache -f
       - name: Prepare the native office runtime for arm64
         run: npm run office:prepare
       - name: Build the arm64 Debian package

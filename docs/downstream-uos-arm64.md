@@ -64,7 +64,20 @@ PPT 与 Office 模板按 macOS / Windows 字体设计（Songti SC、PingFang SC�
 
 ## 3. 在 UOS ARM64 机器上构建
 
-前置条件：Node.js 24.15.0、g++（发行版版本，例如 UOS 20 自带的 g++-8）、curl、tar、Python 3（仅用于生成头文件）。
+前置条件：
+
+- Node.js 24.15.0
+- g++（发行版版本，例如 UOS 20 自带的 g++-8）
+- curl、tar
+- **字体**：Office 模板预览在构建期渲染并校验字形覆盖，构建机必须安装模板引用的字体，否则模板校验会因字形覆盖为 0 而失败：
+
+  ```bash
+  sudo apt-get install -y fonts-noto-cjk fonts-liberation       fonts-crosextra-carlito fonts-crosextra-caladea fonts-dejavu-core
+  fc-cache -f
+  ```
+
+  模板里 `Hiragino Sans GB`、`Georgia` 等 macOS/Windows 专有字体在 Linux 上没有对应实体，靠 fontconfig 回退到已安装的 CJK 与度量兼容字体（Noto CJK、Liberation、Carlito、Caladea）。部署目标机同样建议安装这些字体，否则用户侧的预览版式会与官方模板有差异。
+
 
 ```bash
 git clone https://github.com/xuling1979/bisheng-desktop.git
