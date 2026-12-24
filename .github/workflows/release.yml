@@ -26,7 +26,6 @@ on:
           - all
           - windows
           - macos
-          - linux
       version:
         description: 版本（开发包留空；测试包如 0.13.0-test.4；继续正式发布如 v0.13.0）
         required: false
@@ -71,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           semver_re='^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$'
-          if ! [[ "$TARGET" =~ ^(all|windows|macos|linux)$ ]] || ! [[ "$CHECKS" =~ ^(standard|extended)$ ]]; then
+          if ! [[ "$TARGET" =~ ^(all|windows|macos)$ ]] || ! [[ "$CHECKS" =~ ^(standard|extended)$ ]]; then
             echo "::error::Choose a valid platform and validation level"
             exit 1
           fi
@@ -377,104 +376,6 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-  linux-arm64:
-    name: Linux arm64
-    needs: validate-dispatch
-    if: >-
-      inputs.mode != 'publish' && (startsWith(github.ref, 'refs/tags/v') ||
-      github.event_name == 'pull_request' ||
-      (github.event_name == 'workflow_dispatch' &&
-        inputs.mode != 'resign' &&
-        (inputs.target == 'all' || inputs.target == 'linux')))
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24.15.0'
-          cache: npm
-      - name: Fetch reviewed upstream baseline
-        shell: bash
-        run: |
-          git remote add upstream https://github.com/dataelement/dsh-desktop.git
-          baseline_commit=$(node -e "const b=require('./ops/ci/upstream-baseline.json');if(!/^[a-f0-9]{40}$/.test(b.commit))process.exit(1);process.stdout.write(b.commit)")
-          git fetch --no-tags upstream "$baseline_commit"
-          git update-ref refs/remotes/upstream/V0.14.1 "$baseline_commit"
-          git rev-parse --verify upstream/V0.14.1
-      - name: Verify downstream boundary before release preparation
-        run: npm run verify:boundary
-        env:
-          UPSTREAM_BASE: upstream/V0.14.1
-      - name: Set app version from release tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: npm version --no-git-tag-version --allow-same-version "${{ github.ref_name }}"
-      - name: Set app version from pre-release tag
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'prerelease' && inputs.version != ''
-        run: npm version --no-git-tag-version --allow-same-version "${{ inputs.version }}"
-      - name: Configure native download caches before dependency installation
-        shell: bash
-        run: |
-          echo "electron_config_cache=$RUNNER_TEMP/electron-cache" >> "$GITHUB_ENV"
-          echo "ELECTRON_CACHE=$RUNNER_TEMP/electron-cache" >> "$GITHUB_ENV"
-          echo "ELECTRON_BUILDER_CACHE=$RUNNER_TEMP/electron-builder-cache" >> "$GITHUB_ENV"
-      - name: Cache Electron downloads before dependency installation
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.ELECTRON_CACHE }}
-          key: electron-downloads-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: electron-downloads-v1-${{ runner.os }}-${{ runner.arch }}-
-      - name: Install dependencies with timings
-        run: node ops/ci/npm-ci.mjs --prefer-offline --no-audit --no-fund --timing --logs-dir "${{ runner.temp }}/npm-timings"
-      - name: Upload dependency installation timings
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: npm-timings-${{ github.job }}-${{ runner.arch }}
-          path: ${{ runner.temp }}/npm-timings/*-timing.json
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Cache Office runtime downloads
-        uses: actions/cache@v4
-        with:
-          path: |
-            .build/office-downloads
-          key: office-runtime-${{ runner.os }}-arm64-${{ hashFiles('scripts/office-runtime/**', 'packages/office-runtime/**', 'package-lock.json') }}
-          restore-keys: |
-            office-runtime-${{ runner.os }}-arm64-
-      - name: Prepare the native office runtime for arm64
-        run: npm run office:prepare
-      - name: Build the arm64 Debian package
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease'))
-        run: npm run package:linux:arm64
-      - name: Build isolated arm64 development package
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') && (github.event_name != 'workflow_dispatch' || inputs.mode == 'development') }}
-        run: npm run package:dev:linux:arm64
-      - name: Verify all desktop build outputs
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name != 'workflow_dispatch' || inputs.mode == 'development' || inputs.mode == 'signed' || inputs.mode == 'prerelease')
-        env:
-          BUILD_CHANNEL: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || (inputs.mode == 'signed' || inputs.mode == 'prerelease') && 'release' || 'development' }}
-        run: node ops/ci/desktop-artifacts.mjs "$BUILD_CHANNEL" linux arm64
-      - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'signed' || inputs.mode == 'prerelease'))
-        with:
-          name: linux-arm64
-          retention-days: 7
-          path: |
-            dist/bisheng-linux-arm64.deb
-            dist/latest-linux.yml
-          compression-level: 0
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') && (github.event_name != 'workflow_dispatch' || inputs.mode == 'development') }}
-        with:
-          name: linux-arm64-dev
-          retention-days: 3
-          path: |
-            dist-dev/bisheng-dev-linux-arm64-*.deb
-          compression-level: 0
-          if-no-files-found: error
   windows-x64:
     name: Windows x64
     needs: validate-dispatch
@@ -949,12 +850,10 @@ jobs:
       ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') ||
        (inputs.mode != 'publish' && startsWith(github.ref, 'refs/tags/v') &&
         inputs.version == '' && needs.macos.result == 'success' &&
-        needs.linux-arm64.result == 'success' &&
         needs.sign-windows.result == 'success'))
     needs:
       - validate-dispatch
       - macos
-      - linux-arm64
       - sign-windows
     permissions:
       actions: read
@@ -1229,11 +1128,9 @@ jobs:
       inputs.target == 'all' &&
       inputs.version != '' &&
       needs.macos.result == 'success' &&
-      needs.linux-arm64.result == 'success' &&
       needs.sign-windows.result == 'success'
     needs:
       - macos
-      - linux-arm64
       - sign-windows
     permissions:
       contents: write

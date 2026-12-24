@@ -416,13 +416,11 @@ describe('GitHub release contract', () => {
     expect(workflow).toContain('dist-dev/bisheng-dev-windows-x64-setup.exe')
     expect(workflow).toContain('bisheng-mac-${{ matrix.arch }}.dmg')
     expect(workflow).toContain('bisheng-windows-x64-setup.exe')
-    expect(workflow).toContain('npm run package:linux:arm64')
-    expect(workflow).toContain('runs-on: ubuntu-24.04-arm')
     expect(
       workflow.match(
         /npm version --no-git-tag-version --allow-same-version "\$\{\{ github\.ref_name \}\}"/g
       )
-    ).toHaveLength(4)
+    ).toHaveLength(3)
   })
 
   it('signs and notarizes both macOS architectures on tag releases', async () => {
@@ -640,7 +638,7 @@ describe('prerelease parity workflow', () => {
       yml.match(
         /npm version --no-git-tag-version --allow-same-version "\$\{\{ inputs\.version \}\}"/g
       )
-    ).toHaveLength(7)
+    ).toHaveLength(6)
   })
 
   it('mirrors a prerelease to an isolated ModelScope directory', async () => {

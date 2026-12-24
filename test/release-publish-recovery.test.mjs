@@ -12,7 +12,7 @@ function enabled(job, inputs = {}, results = {}, ref = 'refs/heads/main', event 
   return runInNewContext(expression, {
     github: { event_name: event, ref },
     inputs: { mode: 'development', target: 'all', version: '', ...inputs },
-    needs: Object.fromEntries(['validate-dispatch', 'macos', 'windows-x64', 'linux-arm64', 'sign-windows'].map(name =>
+    needs: Object.fromEntries(['validate-dispatch', 'macos', 'windows-x64', 'sign-windows'].map(name =>
       [name, { result: results[name] ?? 'success' }])),
     always: () => true,
     startsWith: (value, prefix) => value.startsWith(prefix)
