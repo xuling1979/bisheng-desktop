@@ -123,14 +123,29 @@ sudo apt -f install
 
 ## 5. CI 构建（可选）
 
-仓库的 `release.yml` 提供 `linux-arm64` job，跑在原生 `ubuntu-24.04-arm` runner 上：
+仓库提供独立的 `.github/workflows/linux-arm64.yml`，跑在原生 `ubuntu-24.04-arm` runner 上：
 
 ```bash
-gh workflow run release.yml --repo xuling1979/bisheng-desktop \
-  -f mode=development -f target=linux
+gh workflow run linux-arm64.yml --repo xuling1979/bisheng-desktop
 ```
 
-产物在 Actions artifact `linux-arm64-dev` 中。注意该 runner 的 glibc 远高于 UOS 基线，因此其 sherpa 二进制不适合直接部署到 UOS，仅用于验证链路；正式交付请用第 3 节在 UOS 机器上构建。
+产物在 Actions artifact `linux-arm64`（tag 构建）或 `linux-arm64-dev`（其他触发）中，为 `bisheng-linux-arm64.deb` / `bisheng-dev-linux-arm64-<version>.deb`。
+
+> 该 workflow 单独存在的原因：fork 只会注册带 `pull_request` 触发的 workflow，而发布 workflow 出于安全不允许在 PR 上运行。
+
+已验证的产物内容（`Architecture: arm64`，7508 个文件）：
+
+| 组件 | 路径 |
+| --- | --- |
+| 内嵌 Python | `resources/office-runtime/.../python/bin/python3.12`（ELF machine 183） |
+| koffi | `app.asar.unpacked/node_modules/@koromix/koffi-linux-arm64/linux_arm64/koffi.node` |
+| 沙箱/landlock | `app.asar.unpacked/node_modules/@deepseek-ai/node-addon-system-linux-arm64/bin/glibc/system.node` |
+| 终端 | `app.asar.unpacked/node_modules/node-pty/prebuilds/linux-arm64/pty.node` |
+| 搜索 | `app.asar.unpacked/node_modules/@vscode/ripgrep-linux-arm64/bin/rg` |
+| 语音 | `app.asar.unpacked/node_modules/sherpa-onnx-linux-arm64/sherpa-onnx.node` |
+| Office | `resources/office-runtime/...`（含 LibreOffice WASM 引擎） |
+
+注意该 runner 的 glibc 远高于 UOS 基线，因此其 sherpa 二进制不适合直接部署到 UOS（语音功能会降级），正式交付请用第 3 节在 UOS 机器上构建。
 
 ## 6. 已知限制
 
