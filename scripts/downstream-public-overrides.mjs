@@ -2,6 +2,7 @@
 // The blob ids make this an exact allowlist. Any local edit requires a new
 // review entry instead of silently weakening the upstream boundary gate.
 export const PUBLIC_OVERRIDES = [
+  { file: 'scripts/release/python-runtime-links.cjs', oid: 'ac4e2dcb79eca2af80b1584eb5c83baaff2e7f8a', reason: 'shared python runtime alias set for the packaged payload' },
   { file: '.github/workflows/linux-arm64.yml', oid: '0189d14be81cb37a087d881f5420fc0df1f139d2', reason: 'arm64 Debian package build for the UOS deployment baseline' },
   { file: 'cordis.yml', oid: '85a037023111579a8c3f0ec80ef720ba52f5f776', reason: 'enterprise runtime composition' },
   { file: 'docs/desktop-deep-links.md', oid: '28d640560366021e4b2f1cca57eb42bc4e114392', reason: 'downstream deep-link contract' },
@@ -10,7 +11,7 @@ export const PUBLIC_OVERRIDES = [
   { file: 'packages/dsh-desktop-workbenches/client.js', oid: '0e89720ae31bc85c863a170a57c51375fecb3763', reason: 'downstream workbench UI integration; F009 "make my workbench" opens a conversation with the cloud workbench guide' },
   { file: 'scripts/office-runtime/lock.json', oid: '7737d5721c922f792bb2297a1f995b6e8fc6f32b', reason: 'arm64 office runtime payload for the UOS deployment baseline' },
   { file: 'scripts/release/rebuild-sherpa-linux.mjs', oid: 'd0c4e6aa0fb80144b4a3a812bdf9f5beb9ad5588', reason: 'arm64 sherpa wrapper rebuild against the deployment glibc baseline' },
-  { file: 'scripts/release/runtime-requirements.cjs', oid: 'a9248b09a99885cd3b3fa59dce514bd07f35b164', reason: 'linux-arm64 runtime target' },
+  { file: 'scripts/release/runtime-requirements.cjs', oid: '3bbc008f80da0d3915766cfa67c84235eaa6c49c', reason: 'linux-arm64 runtime target' },
   { file: 'scripts/release/sherpa-linux-overlay.cjs', oid: 'f38a394c4f3a15efb8349a6e51df03edf6512713', reason: 'architecture aware sherpa overlay' },
   { file: 'src/main/shell/deep-links.ts', oid: '773bac89cc2bb952c2c7098fb2d5ec77eca3d12b', reason: 'enterprise deep-link routing' },
   { file: 'src/main/shell/product-identity.ts', oid: 'cb05239f6d749634d4be2fb74e2a99debdc0cc45', reason: 'upstream candidate: configurable product deep-link protocol scheme' },

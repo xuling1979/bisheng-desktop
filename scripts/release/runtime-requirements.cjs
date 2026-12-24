@@ -3,6 +3,7 @@ const path = require('node:path')
 const { createHash } = require('node:crypto')
 const { runtimePath } = require('./runtime-manifest.cjs')
 const { buildPackageGraph } = require('./runtime-package-graph.cjs')
+const { pythonAllowedLinks } = require('./python-runtime-links.cjs')
 
 /** Independent acceptance policy: checkout lock versions and explicit installed entry/native files. */
 function runtimeRequirements(projectDir, platform, arch) {
@@ -88,18 +89,7 @@ function runtimeRequirements(projectDir, platform, arch) {
     : 'office-runtime/primary-runtime/dependencies/python/bin/python3', executable: true })
   // Python standalone intentionally ships these relative aliases. No other link is accepted.
   const pythonLock = JSON.parse(fs.readFileSync(path.join(projectDir, 'scripts/office-runtime/lock.json'), 'utf8'))
-  const minor = pythonLock.pythonVersion.split('.').slice(0, 2).join('.')
-  const python = 'office-runtime/primary-runtime/dependencies/python/'
-  const allowedLinks = platform === 'win32' ? {} : {
-    [python + 'bin/2to3']: '2to3-' + minor,
-    [python + 'share/man/man1/python3.1']: 'python' + minor + '.1',
-    [python + 'bin/python']: 'python' + minor,
-    [python + 'bin/python3']: 'python' + minor,
-    [python + 'bin/python3-config']: 'python' + minor + '-config',
-    [python + 'lib/libpython' + minor + '.so']: 'libpython' + minor + '.so.1.0',
-    [python + 'lib/pkgconfig/python3.pc']: 'python-' + minor + '.pc',
-    [python + 'lib/pkgconfig/python3-embed.pc']: 'python-' + minor + '-embed.pc'
-  }
+  const allowedLinks = pythonAllowedLinks(platform, pythonLock.pythonVersion)
   for (const entry of ['@deepseek-ai/dsh/lib/bin.js', 'pnpm/bin/pnpm.cjs', 'node-pty/lib/index.js', 'sherpa-onnx-node/sherpa-onnx.js']) files.push({ path: 'app.asar/node_modules/' + entry })
   if (platform === 'darwin') {
     const name = '@deepseek-ai/dsh-cua-macos'

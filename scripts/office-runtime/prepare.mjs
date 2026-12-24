@@ -5,10 +5,14 @@ import { createHash } from 'node:crypto'
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
 import { unzipSync } from 'fflate'
 import { x as extractTar } from 'tar'
 
 const project = resolve(import.meta.dirname, '../..')
+const require = createRequire(import.meta.url)
+const { pythonAllowedLinks, materialiseUnexpectedLinks } = require('../release/python-runtime-links.cjs')
+
 const lock = JSON.parse(await readFile(new URL('./lock.json', import.meta.url), 'utf8'))
 
 export function officeTarget(platform = process.platform, arch = process.arch) {
@@ -136,6 +140,16 @@ export async function prepareOfficeRuntime({ target = officeTarget(), output = j
       await unpackWheel(await downloadAsset(wheel.url, wheel.sha256, cache), sitePackages)
     }
     await stripUnusedPythonPayload(dependencies, pythonLib, sitePackages)
+    // Architectures differ in the aliases they ship (see the module comment):
+    // materialise every link the runtime manifest does not accept so the
+    // packaged payload contains regular files only.
+    const materialised = materialiseUnexpectedLinks(
+      join(dependencies, 'python'),
+      pythonAllowedLinks('linux', lock.pythonVersion)
+    )
+    if (materialised.length) {
+      console.log(`Office runtime: materialised ${materialised.length} unexpected Python links for ${target}`)
+    }
     const manifest = {
       desktopVersion: version,
       ...officeRuntimeIdentity(target),
