@@ -65,7 +65,7 @@
     "package:dev:linux:x64": "node scripts/verify/verify-target.mjs linux x64 && npm run build && electron-builder --linux deb --x64 --publish never --config electron-builder.linux-dev.cjs",
     "package:linux:arm64": "node scripts/verify/verify-target.mjs linux arm64 && npm run build && electron-builder --linux deb --arm64 --publish never --config electron-builder.linux-arm64.cjs",
     "package:dev:linux:arm64": "node scripts/verify/verify-target.mjs linux arm64 && npm run build && electron-builder --linux deb --arm64 --publish never --config electron-builder.linux-dev-arm64.cjs",
-    "build:linux:arm64": "node scripts/release/build-linux-arm64.mjs",
+    "build:linux:arm64": "node ops/ci/build-linux-arm64.mjs",
     "package:win": "node scripts/verify/verify-target.mjs win32 x64 && npm run build && node scripts/release/electron-builder-windows.mjs --win --x64 --publish never",
     "ppt:build": "node scripts/ppt/prepare-ppt-runtime.mjs",
     "pretest": "npm run office:prepare && npm run ppt:build",

@@ -73,7 +73,7 @@ npm ci
 
 # 需要 node 头文件（node_api.h 等）用于重编译 sherpa wrapper
 # 例如从 nodejs.org 下载 node-v24.15.0-headers.tar.gz 后解压到某个目录
-node scripts/release/build-linux-arm64.mjs --node-include /path/to/node-headers
+node ops/ci/build-linux-arm64.mjs --node-include /path/to/node-headers
 ```
 
 脚本会依次完成：

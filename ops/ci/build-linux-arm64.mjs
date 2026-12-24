@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url'
  * arm64 machine rather than on a CI runner.
  *
  * Usage:
- *   node scripts/release/build-linux-arm64.mjs [--skip-sherpa] [--dev]
+ *   node ops/ci/build-linux-arm64.mjs [--skip-sherpa] [--dev]
  */
 
 const SHERPA_VERSION = '1.13.8'
