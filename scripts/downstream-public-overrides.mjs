@@ -4,7 +4,7 @@
 export const PUBLIC_OVERRIDES = [
   { file: 'ops/ci/desktop-artifacts.mjs', oid: '79267027bec4160d9677d2f1e2625823ab85b3c3', reason: 'Linux deb artifact inventory for the arm64 build' },
   { file: 'scripts/release/python-runtime-links.cjs', oid: 'ac4e2dcb79eca2af80b1584eb5c83baaff2e7f8a', reason: 'shared python runtime alias set for the packaged payload' },
-  { file: '.github/workflows/linux-arm64.yml', oid: '0189d14be81cb37a087d881f5420fc0df1f139d2', reason: 'arm64 Debian package build for the UOS deployment baseline' },
+  { file: '.github/workflows/linux-arm64.yml', oid: '8bf3845be60ef7ca206af96a907db55289057771', reason: 'arm64 Debian package build for the UOS deployment baseline' },
   { file: 'cordis.yml', oid: '85a037023111579a8c3f0ec80ef720ba52f5f776', reason: 'enterprise runtime composition' },
   { file: 'docs/desktop-deep-links.md', oid: '28d640560366021e4b2f1cca57eb42bc4e114392', reason: 'downstream deep-link contract' },
   { file: 'docs/desktop-product-identity.md', oid: 'd0764cc748db650fca5e3bab674a88f69230c7c9', reason: 'upstream candidate: configurable product deep-link protocol documentation' },

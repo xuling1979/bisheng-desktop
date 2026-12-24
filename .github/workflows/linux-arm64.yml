@@ -99,6 +99,7 @@ jobs:
       - name: Prepare the native office runtime for arm64
         run: npm run office:prepare
       - name: Build the arm64 Debian package
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           NODE_OPTIONS: '--max-old-space-size=6144'
         run: |
@@ -106,16 +107,35 @@ jobs:
           free -m
           df -h "$GITHUB_WORKSPACE"
           npm run package:linux:arm64
+      - name: Build isolated arm64 development package
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          NODE_OPTIONS: '--max-old-space-size=6144'
+        run: |
+          set -euo pipefail
+          free -m
+          df -h "$GITHUB_WORKSPACE"
+          npm run package:dev:linux:arm64
       - name: Verify the arm64 build outputs
         env:
           BUILD_CHANNEL: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || 'development' }}
         run: node ops/ci/desktop-artifacts.mjs "$BUILD_CHANNEL" linux arm64
       - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
         with:
           name: linux-arm64
           retention-days: 14
           path: |
             dist/bisheng-linux-arm64.deb
             dist/latest-linux.yml
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        with:
+          name: linux-arm64-dev
+          retention-days: 14
+          path: |
+            dist-dev/bisheng-dev-linux-arm64-*.deb
           compression-level: 0
           if-no-files-found: error
