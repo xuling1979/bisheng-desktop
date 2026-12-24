@@ -84,8 +84,9 @@ describe('private desktop release YAML contracts', () => {
         ctx.github.ref = 'refs/heads/' + branch
         ctx.inputs.target = target
         expect(enabledJobs(ctx).sort()).toEqual(['validate-dispatch',
-          ...(target !== 'windows' ? ['macos'] : []), ...(target !== 'macos' ? ['windows-x64'] : [])].sort())
-        for (const job of ['macos', 'windows-x64']) {
+          ...(target !== 'windows' ? ['macos'] : []), ...(target !== 'macos' ? ['windows-x64'] : []),
+          ...(target !== 'macos' && target !== 'windows' ? ['linux-arm64'] : [])].sort())
+        for (const job of ['macos', 'windows-x64', 'linux-arm64']) {
           const active = jobs[job].steps.filter(step => evaluate(step.if, ctx))
           expect(active.flatMap(step => Object.keys(step.env ?? {}))).not.toContain('CSC_LINK')
           expect(active.map(step => step.run ?? '').join('\n')).not.toMatch(/gh release|api\.upload|configure-rollout|signed_test_build|confirm_popup_release/)
@@ -93,13 +94,13 @@ describe('private desktop release YAML contracts', () => {
         }
       }
     }
-    expect(enabledJobs(context({ github: { event_name: 'pull_request', ref: 'refs/pull/1/merge' }, inputs: {} }))).toEqual(['validate-dispatch', 'windows-x64'])
+    expect(enabledJobs(context({ github: { event_name: 'pull_request', ref: 'refs/pull/1/merge' }, inputs: {} }))).toEqual(['validate-dispatch', 'linux-arm64', 'windows-x64'])
   })
 
   it('retains release, signing, source reuse and human approval gates', () => {
     const tag = context({ github: { event_name: 'push', ref: 'refs/tags/v1.2.3' }, inputs: { mode: '', version: '' } })
-    expect(enabledJobs(tag)).toEqual(['validate-dispatch', 'macos', 'windows-x64', 'sign-windows', 'publish'])
-    for (const dependency of ['macos', 'sign-windows', 'validate-dispatch']) {
+    expect(enabledJobs(tag)).toEqual(['validate-dispatch', 'macos', 'linux-arm64', 'windows-x64', 'sign-windows', 'publish'])
+    for (const dependency of ['macos', 'sign-windows', 'validate-dispatch', 'linux-arm64']) {
       for (const result of ['failure', 'cancelled', 'skipped']) {
         const failed = structuredClone(tag)
         failed.needs[dependency].result = result
@@ -184,9 +185,9 @@ describe('private desktop release YAML contracts', () => {
         PATH: process.env.PATH, MODE: 'development', TARGET: 'all', VERSION: '', SOURCE_RUN_ID: '', CHECKS: 'extended', ...patch
       } })
     }
-    for (const target of ['all', 'windows', 'macos']) expect(check({ TARGET: target }).status).toBe(0)
+    for (const target of ['all', 'windows', 'macos', 'linux']) expect(check({ TARGET: target }).status).toBe(0)
     for (const invalid of [
-      { VERSION: '1.2.3' }, { SOURCE_RUN_ID: '12' }, { MODE: 'unknown' }, { TARGET: 'linux' }, { CHECKS: 'off' },
+      { VERSION: '1.2.3' }, { SOURCE_RUN_ID: '12' }, { MODE: 'unknown' }, { TARGET: 'loong64' }, { CHECKS: 'off' },
       { MODE: 'publish' }, { MODE: 'publish', VERSION: 'v1.2.3', SOURCE_RUN_ID: '12', TARGET: 'macos' },
       { MODE: 'signed', VERSION: 'v1.2.3' }, { MODE: 'resign', VERSION: '1.2.3', SOURCE_RUN_ID: '12' }
     ]) expect(check(invalid).status, JSON.stringify(invalid)).not.toBe(0)

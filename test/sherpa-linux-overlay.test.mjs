@@ -42,3 +42,31 @@ test('overlay gate verifies source/version, binary format, content hash and reta
     await expect(config.beforePack({ electronPlatformName: 'darwin', arch: 1 })).rejects.toThrow('Linux x64')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+test('arm64 overlay pins the arm64 platform package and ELF machine type', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-sherpa-overlay-arm64-'))
+  try {
+    const directory = join(root, '.build/sherpa-linux-arm64')
+    mkdirSync(directory, { recursive: true })
+    mkdirSync(join(root, 'node_modules/sherpa-onnx-linux-arm64'), { recursive: true })
+    writeFileSync(join(root, 'node_modules/sherpa-onnx-linux-arm64/package.json'), JSON.stringify({ version: '1.13.8' }))
+    const addon = Buffer.alloc(32)
+    addon.writeUInt32BE(0x7f454c46); addon[4] = 2; addon.writeUInt16LE(183, 18)
+    writeFileSync(join(directory, 'sherpa-onnx.node'), addon)
+    const metadata = { version: '1.13.8', sourceSha256: 'b0374cc56dbc186d442ae73d5de743bb092470b640c4c50ce7b029044c0c4fa8', addonSha256: createHash('sha256').update(addon).digest('hex') }
+    writeFileSync(join(directory, 'rebuild.json'), JSON.stringify(metadata))
+    expect(() => verifySherpaOverlay(root, 'arm64')).not.toThrow()
+    const config = withSherpaOverlay({ files: [] }, 'arm64')
+    expect(config.files).toContain('!node_modules/sherpa-onnx-linux-arm64/sherpa-onnx.node')
+    expect(config.files.at(-1)).toEqual({ from: '.build/sherpa-linux-arm64', to: 'node_modules/sherpa-onnx-linux-arm64', filter: ['sherpa-onnx.node'] })
+    await config.beforePack({ electronPlatformName: 'linux', arch: 3, packager: { projectDir: root } })
+    // An x64 overlay must never be accepted for an arm64 package.
+    await expect(config.beforePack({ electronPlatformName: 'linux', arch: 1, packager: { projectDir: root } })).rejects.toThrow('Linux arm64')
+    // The ELF machine type is architecture specific.
+    addon.writeUInt16LE(62, 18)
+    writeFileSync(join(directory, 'sherpa-onnx.node'), addon)
+    metadata.addonSha256 = createHash('sha256').update(addon).digest('hex')
+    writeFileSync(join(directory, 'rebuild.json'), JSON.stringify(metadata))
+    expect(() => verifySherpaOverlay(root, 'arm64')).toThrow('ELF Linux arm64')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

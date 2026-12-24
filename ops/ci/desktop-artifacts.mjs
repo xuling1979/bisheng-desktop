@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url)
 
 // Private CI inventory. Names come from the same builder input used for packaging.
 export function desktopArtifacts(config, { platform, arch, channel }) {
-  if (!['release', 'development'].includes(channel) || !['mac', 'win'].includes(platform) ||
+  if (!['release', 'development'].includes(channel) || !['mac', 'win', 'linux'].includes(platform) ||
       !['arm64', 'x64'].includes(arch) || (platform === 'win' && arch !== 'x64')) {
     throw new Error('Unsupported desktop channel, platform or native architecture')
   }
@@ -31,6 +31,16 @@ export function desktopArtifacts(config, { platform, arch, channel }) {
         ...(channel === 'release' ? [posix.join(directory, 'latest-mac-' + arch + '.yml')] : [])]
     }
   }
+  if (platform === 'linux') {
+    // Linux ships one Debian package per architecture; the unpacked tree is
+    // kept for the runtime manifest verification.
+    const app = posix.join(directory, 'linux' + (arch === 'arm64' ? '-arm64' : '') + '-unpacked', 'bisheng')
+    const deb = expand(config.linux?.artifactName, 'deb')
+    return {
+      app, payload: posix.join(directory, 'linux' + (arch === 'arm64' ? '-arm64' : '') + '-unpacked/resources/app.asar'),
+      assets: [deb, ...(channel === 'release' ? [posix.join(directory, 'latest-linux.yml')] : [])]
+    }
+  }
   const app = posix.join(directory, 'win-unpacked', product + '.exe')
   const installer = expand(config.nsis?.artifactName, 'exe')
   return {
@@ -51,7 +61,7 @@ export async function verifyDesktopArtifacts(root, inventory) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [channel, platform, arch, ...extra] = process.argv.slice(2)
-  if (extra.length) throw new Error('Usage: desktop-artifacts.mjs <release|development> <mac|win> <arm64|x64>')
+  if (extra.length) throw new Error('Usage: desktop-artifacts.mjs <release|development> <mac|win|linux> <arm64|x64>')
   const root = resolve(import.meta.dirname, '../..')
   const config = channel === 'development' ? require('../../electron-builder.dev.cjs') : require('../../package.json').build
   const inventory = desktopArtifacts(config, { channel, platform, arch })

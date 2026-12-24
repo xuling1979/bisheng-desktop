@@ -6,7 +6,7 @@ const { buildPackageGraph } = require('./runtime-package-graph.cjs')
 
 /** Independent acceptance policy: checkout lock versions and explicit installed entry/native files. */
 function runtimeRequirements(projectDir, platform, arch) {
-  if (!['darwin-arm64', 'darwin-x64', 'linux-x64', 'win32-x64'].includes(platform + '-' + arch)) throw new Error('Unsupported runtime target')
+  if (!['darwin-arm64', 'darwin-x64', 'linux-x64', 'linux-arm64', 'win32-x64'].includes(platform + '-' + arch)) throw new Error('Unsupported runtime target')
   const root = JSON.parse(fs.readFileSync(path.join(projectDir, 'package.json'), 'utf8'))
   const lock = JSON.parse(fs.readFileSync(path.join(projectDir, 'package-lock.json'), 'utf8'))
   const packageVersions = {}
