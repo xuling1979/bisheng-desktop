@@ -99,7 +99,13 @@ jobs:
       - name: Prepare the native office runtime for arm64
         run: npm run office:prepare
       - name: Build the arm64 Debian package
-        run: npm run package:linux:arm64
+        env:
+          NODE_OPTIONS: '--max-old-space-size=6144'
+        run: |
+          set -euo pipefail
+          free -m
+          df -h "$GITHUB_WORKSPACE"
+          npm run package:linux:arm64
       - name: Verify the arm64 build outputs
         env:
           BUILD_CHANNEL: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || 'development' }}

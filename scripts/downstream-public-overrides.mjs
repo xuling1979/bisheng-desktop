@@ -2,7 +2,7 @@
 // The blob ids make this an exact allowlist. Any local edit requires a new
 // review entry instead of silently weakening the upstream boundary gate.
 export const PUBLIC_OVERRIDES = [
-  { file: '.github/workflows/linux-arm64.yml', oid: '91fe20a9782514bfaf8b4250bbc75d18f360ebb4', reason: 'arm64 Debian package build for the UOS deployment baseline' },
+  { file: '.github/workflows/linux-arm64.yml', oid: '0189d14be81cb37a087d881f5420fc0df1f139d2', reason: 'arm64 Debian package build for the UOS deployment baseline' },
   { file: 'cordis.yml', oid: '85a037023111579a8c3f0ec80ef720ba52f5f776', reason: 'enterprise runtime composition' },
   { file: 'docs/desktop-deep-links.md', oid: '28d640560366021e4b2f1cca57eb42bc4e114392', reason: 'downstream deep-link contract' },
   { file: 'docs/desktop-product-identity.md', oid: 'd0764cc748db650fca5e3bab674a88f69230c7c9', reason: 'upstream candidate: configurable product deep-link protocol documentation' },

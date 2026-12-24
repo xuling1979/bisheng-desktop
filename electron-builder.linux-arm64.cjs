@@ -14,6 +14,9 @@ const build = require('./package.json').build
 // addon on the upstream glibc requirement.
 const base = {
   ...build,
+  // The arm64 CI runner has the same memory budget as the other platforms
+  // but a slower compressor; keep the peak packaging footprint small.
+  compression: 'normal',
   linux: {
     ...build.linux,
     target: [{ target: 'deb', arch: ['arm64'] }]
