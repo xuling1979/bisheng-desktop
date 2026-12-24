@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
 
 // Private CI inventory. Names come from the same builder input used for packaging.
-export function desktopArtifacts(config, { platform, arch, channel }) {
-  if (!['release', 'development'].includes(channel) || !['mac', 'win'].includes(platform) ||
+export function desktopArtifacts(config, { platform, arch, channel, version }) {
+  if (!['release', 'development'].includes(channel) || !['mac', 'win', 'linux'].includes(platform) ||
       !['arm64', 'x64'].includes(arch) || (platform === 'win' && arch !== 'x64')) {
     throw new Error('Unsupported desktop channel, platform or native architecture')
   }
@@ -18,7 +18,11 @@ export function desktopArtifacts(config, { platform, arch, channel }) {
   if (!portable(directory) || !portable(product) || product.includes('/')) throw new Error('Unsafe builder output or product name')
   function expand(pattern, ext) {
     if (typeof pattern !== 'string') throw new Error('Missing explicit builder artifactName')
-    const filename = pattern.replaceAll('${os}', platform).replaceAll('${arch}', arch).replaceAll('${ext}', ext)
+    const filename = pattern
+      .replaceAll('${os}', platform)
+      .replaceAll('${arch}', arch)
+      .replaceAll('${ext}', ext)
+      .replaceAll('${version}', version ?? '')
     if (!portable(filename) || filename.includes('/') || filename.includes('${')) throw new Error('Unsupported builder artifactName')
     return posix.join(directory, filename)
   }
@@ -29,6 +33,19 @@ export function desktopArtifacts(config, { platform, arch, channel }) {
       app, payload: posix.join(app, 'Contents/Resources/app.asar'),
       assets: [expand(config.artifactName, 'dmg'), zip, zip + '.blockmap',
         ...(channel === 'release' ? [posix.join(directory, 'latest-mac-' + arch + '.yml')] : [])]
+    }
+  }
+  if (platform === 'linux') {
+    // Linux ships one Debian package per architecture; the unpacked tree is
+    // kept for the runtime manifest verification.
+    const executable = config.linux?.executableName
+    if (typeof executable !== 'string' || !executable) throw new Error('Missing explicit Linux executableName')
+    const app = posix.join(directory, 'linux' + (arch === 'arm64' ? '-arm64' : '') + '-unpacked', executable)
+    const deb = expand(config.linux?.artifactName, 'deb')
+    return {
+      app, payload: posix.join(directory, 'linux' + (arch === 'arm64' ? '-arm64' : '') + '-unpacked/resources/app.asar'),
+      assets: [deb, ...(channel === 'release' ? [posix.join(directory, 'latest-linux.yml')] : [])],
+      payloadName: 'app.asar'
     }
   }
   const app = posix.join(directory, 'win-unpacked', product + '.exe')
@@ -51,10 +68,11 @@ export async function verifyDesktopArtifacts(root, inventory) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [channel, platform, arch, ...extra] = process.argv.slice(2)
-  if (extra.length) throw new Error('Usage: desktop-artifacts.mjs <release|development> <mac|win> <arm64|x64>')
+  if (extra.length) throw new Error('Usage: desktop-artifacts.mjs <release|development> <mac|win|linux> <arm64|x64>')
   const root = resolve(import.meta.dirname, '../..')
-  const config = channel === 'development' ? require('../../electron-builder.dev.cjs') : require('../../package.json').build
-  const inventory = desktopArtifacts(config, { channel, platform, arch })
+  const packageJson = require('../../package.json')
+  const config = channel === 'development' ? require('../../electron-builder.dev.cjs') : packageJson.build
+  const inventory = desktopArtifacts(config, { channel, platform, arch, version: packageJson.version })
   await verifyDesktopArtifacts(root, inventory)
   console.log(JSON.stringify(inventory, null, 2))
 }

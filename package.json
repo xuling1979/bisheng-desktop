@@ -2,6 +2,7 @@
   "name": "dsh-desktop",
   "version": "1.0.1",
   "description": "A cross-platform desktop shell for DeepSeek Harness.",
+  "desktopName": "bisheng",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
@@ -64,6 +65,7 @@
     "package:dev:linux:x64": "node scripts/verify/verify-target.mjs linux x64 && npm run build && electron-builder --linux deb --x64 --publish never --config electron-builder.linux-dev.cjs",
     "package:linux:arm64": "node scripts/verify/verify-target.mjs linux arm64 && npm run build && electron-builder --linux deb --arm64 --publish never --config electron-builder.linux-arm64.cjs",
     "package:dev:linux:arm64": "node scripts/verify/verify-target.mjs linux arm64 && npm run build && electron-builder --linux deb --arm64 --publish never --config electron-builder.linux-dev-arm64.cjs",
+    "build:linux:arm64": "node ops/ci/build-linux-arm64.mjs",
     "package:win": "node scripts/verify/verify-target.mjs win32 x64 && npm run build && node scripts/release/electron-builder-windows.mjs --win --x64 --publish never",
     "ppt:build": "node scripts/ppt/prepare-ppt-runtime.mjs",
     "pretest": "npm run office:prepare && npm run ppt:build",
@@ -590,16 +592,38 @@
       ]
     },
     "linux": {
-      "target": [{ "target": "deb", "arch": ["x64", "arm64"] }],
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
       "executableName": "bisheng",
       "maintainer": "DataElement",
       "icon": "build/app-icon.png",
       "category": "Utility",
-      "artifactName": "bisheng-${os}-${arch}.${ext}"
+      "artifactName": "bisheng-${os}-${arch}.${ext}",
+      "syncDesktopName": true,
+      "synopsis": "BISHENG desktop agent for DeepSeek Harness"
     },
     "deb": {
       "packageName": "dsh-desktop",
-      "afterInstall": "build/bisheng-linux-after-install.tpl"
+      "afterInstall": "build/bisheng-linux-after-install.tpl",
+      "depends": [
+        "libgtk-3-0",
+        "libnss3",
+        "libasound2 | libasound2t64",
+        "libgbm1",
+        "libxss1",
+        "libxtst6",
+        "libatspi2.0-0",
+        "libsecret-1-0",
+        "libnotify4",
+        "xdg-utils"
+      ]
     },
     "win": {
       "files": [

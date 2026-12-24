@@ -10,12 +10,13 @@ const require = createRequire(import.meta.url)
 // Rebuild only the N-API wrapper: the published C API/ORT libraries already
 // support older Linux. Never modify the installed dependency or system libraries.
 export async function rebuildSherpa({ source, nodeInclude, output, compiler = 'g++', packageRoot, sourceArchive }) {
-  if (process.platform !== 'linux' || process.arch !== 'x64') throw new Error('Requires native Linux x64')
+  if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch)) throw new Error('Requires native Linux x64 or arm64')
   const sourceSha256 = sourceArchive && createHash('sha256').update(await readFile(sourceArchive)).digest('hex')
   if (sourceSha256 !== 'b0374cc56dbc186d442ae73d5de743bb092470b640c4c50ce7b029044c0c4fa8') throw new Error('Provide the verified v1.13.8 source archive as the fifth argument')
   source = await realpath(source)
   nodeInclude = await realpath(nodeInclude)
-  const platformRoot = await realpath(packageRoot ?? dirname(require.resolve('sherpa-onnx-linux-x64/package.json')))
+  const platformPackage = 'sherpa-onnx-linux-' + process.arch
+  const platformRoot = await realpath(packageRoot ?? dirname(require.resolve(platformPackage + '/package.json')))
   const manifest = JSON.parse(await readFile(join(platformRoot, 'package.json'), 'utf8'))
   if (manifest.version !== '1.13.8') throw new Error('Only sherpa-onnx 1.13.8 is reviewed; use matching v1.13.8 source')
   const cmake = await readFile(join(source, 'scripts/node-addon-api/CMakeLists.txt'), 'utf8')
