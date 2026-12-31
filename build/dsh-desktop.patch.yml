@@ -81,3 +81,12 @@
       name: dsh-desktop-office
       config:
         resources: !!js process.env.DSH_DESKTOP_OFFICE_RESOURCES
+
+# The gateway's WebSocket heartbeat pings every 2s and terminates a socket
+# after 2 missed pongs (~4-6s). On weak arm64 Linux machines (UOS, no GPU
+# acceleration) the renderer's event loop stalls longer than that under load,
+# so the desktop sat in a reconnect loop. Widen the window; the client keeps
+# answering pongs whenever it runs at all.
+- id: typert-gateway
+  config:
+    websocketHeartbeatIntervalMs: 15000
