@@ -18,11 +18,15 @@ export function desktopArtifacts(config, { platform, arch, channel, version }) {
   if (!portable(directory) || !portable(product) || product.includes('/')) throw new Error('Unsafe builder output or product name')
   function expand(pattern, ext) {
     if (typeof pattern !== 'string') throw new Error('Missing explicit builder artifactName')
+    // `${version}` only expands when the caller supplies one; otherwise the
+    // literal stays so the `includes('${')` safety check below still rejects
+    // patterns that depend on a version the caller did not provide.
+    const safeVersion = typeof version === 'string' && version.length > 0 ? version : '${version}'
     const filename = pattern
       .replaceAll('${os}', platform)
       .replaceAll('${arch}', arch)
       .replaceAll('${ext}', ext)
-      .replaceAll('${version}', version ?? '')
+      .replaceAll('${version}', safeVersion)
     if (!portable(filename) || filename.includes('/') || filename.includes('${')) throw new Error('Unsupported builder artifactName')
     return posix.join(directory, filename)
   }
