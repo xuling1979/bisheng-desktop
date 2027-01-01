@@ -86,10 +86,12 @@ describe('Office runtime assembly', () => {
   it('selects all supported native targets and rejects cross-platform substitutions', () => {
     expect(officeTarget('linux', 'x64')).toBe('linux-x64')
     expect(officeRuntimeIdentity('linux-x64')).toEqual({ platform: 'linux', arch: 'x64' })
+    expect(officeTarget('linux', 'arm64')).toBe('linux-arm64')
+    expect(officeRuntimeIdentity('linux-arm64')).toEqual({ platform: 'linux', arch: 'arm64' })
     expect(officeRuntimeIdentity('mac-arm64')).toEqual({ platform: 'darwin', arch: 'arm64' })
     expect(officeRuntimeIdentity('win-x64')).toEqual({ platform: 'win32', arch: 'x64' })
-    expect(() => officeRuntimeIdentity('linux-arm64')).toThrow('unknown target')
-    expect(() => officeTarget('linux', 'arm64')).toThrow('unsupported native target')
+    expect(() => officeRuntimeIdentity('linux-loong64')).toThrow('unknown target')
+    expect(() => officeTarget('linux', 'loong64')).toThrow('unsupported native target')
     expect(officeTarget('win32', 'x64')).toBe('win-x64')
     expect(officeTarget('darwin', 'arm64')).toBe('mac-arm64')
     expect(officeTarget('darwin', 'x64')).toBe('mac-x64')
@@ -107,6 +109,23 @@ describe('Office runtime assembly', () => {
       expect(url.hostname).toBe('files.pythonhosted.org')
       expect(url.pathname).toContain('-cp312-cp312-manylinux')
       expect(url.pathname).toMatch(/manylinux_2_(?:17|24|27|28)_x86_64/)
+      expect(wheel.sha256).toMatch(/^[a-f0-9]{64}$/)
+    }
+  })
+
+  it('locks the arm64 CPython and wheels against the same glibc 2.28 baseline', async () => {
+    const lock = JSON.parse(await readFile(join(root, 'scripts/office-runtime/lock.json'), 'utf8'))
+    const linux = lock.targets['linux-arm64']
+    expect(linux.pythonTarget).toBe('aarch64-unknown-linux-gnu')
+    expect(linux.pythonSha256).toMatch(/^[a-f0-9]{64}$/)
+    expect(linux.wheels).toHaveLength(4)
+    for (const wheel of linux.wheels) {
+      const url = new URL(wheel.url)
+      expect(url.hostname).toBe('files.pythonhosted.org')
+      expect(url.pathname).toContain('-cp312-cp312-manylinux')
+      // The deployment baseline is UOS 20 (glibc 2.28); the aarch64 wheels
+      // must not require a newer baseline than that.
+      expect(url.pathname).toMatch(/manylinux_2_(?:17|24|26|27|28)_aarch64/)
       expect(wheel.sha256).toMatch(/^[a-f0-9]{64}$/)
     }
   })

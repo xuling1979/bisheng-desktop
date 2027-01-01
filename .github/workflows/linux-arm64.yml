@@ -1,0 +1,141 @@
+name: Build Linux arm64 package
+
+# The release workflow of this product deliberately never runs on pull
+# requests, so the arm64 package has its own workflow. It builds the Debian
+# package on a native arm64 runner and publishes it as a workflow artifact.
+#
+# The sherpa addon keeps its upstream glibc requirement in this environment
+# (the runner ships a newer glibc than the UOS 20 baseline). Build the
+# shipping package on the deployment baseline with
+# `node ops/ci/build-linux-arm64.mjs` so the speech addon matches it.
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/linux-arm64.yml'
+      - 'electron-builder.linux-arm64.cjs'
+      - 'electron-builder.linux-dev-arm64.cjs'
+      - 'ops/ci/build-linux-arm64.mjs'
+      - 'ops/ci/desktop-artifacts.mjs'
+      - 'scripts/office-runtime/**'
+      - 'scripts/release/runtime-requirements.cjs'
+      - 'scripts/release/sherpa-linux-overlay.cjs'
+      - 'package.json'
+      - 'package-lock.json'
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 版本（留空则使用仓库中的版本）
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  linux-arm64:
+    name: Linux arm64
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+          cache: npm
+      - name: Set app version from release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: npm version --no-git-tag-version --allow-same-version "${{ github.ref_name }}"
+      - name: Set app version from dispatch input
+        if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+        run: npm version --no-git-tag-version --allow-same-version "${{ inputs.version }}"
+      - name: Configure native download caches before dependency installation
+        shell: bash
+        run: |
+          echo "electron_config_cache=$RUNNER_TEMP/electron-cache" >> "$GITHUB_ENV"
+          echo "ELECTRON_CACHE=$RUNNER_TEMP/electron-cache" >> "$GITHUB_ENV"
+          echo "ELECTRON_BUILDER_CACHE=$RUNNER_TEMP/electron-builder-cache" >> "$GITHUB_ENV"
+      - name: Cache Electron downloads before dependency installation
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.ELECTRON_CACHE }}
+          key: electron-downloads-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: electron-downloads-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install dependencies with timings
+        run: node ops/ci/npm-ci.mjs --prefer-offline --no-audit --no-fund --timing --logs-dir "${{ runner.temp }}/npm-timings"
+      - name: Upload dependency installation timings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-timings-${{ github.job }}-${{ runner.arch }}
+          path: ${{ runner.temp }}/npm-timings/*-timing.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Cache Office runtime downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            .build/office-downloads
+          key: office-runtime-${{ runner.os }}-arm64-${{ hashFiles('scripts/office-runtime/**', 'packages/office-runtime/**', 'package-lock.json') }}
+          restore-keys: |
+            office-runtime-${{ runner.os }}-arm64-
+      - name: Install the fonts the Office templates need
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The Office template previews are rendered and verified during the
+          # build, so the build machine needs the CJK and metric-compatible
+          # faces the templates reference. They are the same packages the
+          # deployment baseline provides.
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fonts-noto-cjk fonts-liberation fonts-crosextra-carlito \
+            fonts-crosextra-caladea fonts-dejavu-core
+          fc-cache -f
+      - name: Prepare the native office runtime for arm64
+        run: npm run office:prepare
+      - name: Build the arm64 Debian package
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          NODE_OPTIONS: '--max-old-space-size=6144'
+        run: |
+          set -euo pipefail
+          free -m
+          df -h "$GITHUB_WORKSPACE"
+          npm run package:linux:arm64
+      - name: Build isolated arm64 development package
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          NODE_OPTIONS: '--max-old-space-size=6144'
+        run: |
+          set -euo pipefail
+          free -m
+          df -h "$GITHUB_WORKSPACE"
+          npm run package:dev:linux:arm64
+      - name: Verify the arm64 build outputs
+        env:
+          BUILD_CHANNEL: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || 'development' }}
+        run: node ops/ci/desktop-artifacts.mjs "$BUILD_CHANNEL" linux arm64
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: linux-arm64
+          retention-days: 14
+          path: |
+            dist/bisheng-linux-arm64.deb
+            dist/latest-linux.yml
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        with:
+          name: linux-arm64-dev
+          retention-days: 14
+          path: |
+            dist-dev/bisheng-dev-linux-arm64-*.deb
+          compression-level: 0
+          if-no-files-found: error
